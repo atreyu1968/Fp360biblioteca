@@ -1,3 +1,8 @@
+## 0.9.5
+- Verificación de manifiesto obligatorio y rechazo de enlaces, rutas inseguras y duplicados.
+- Bloqueo de instalaciones simultáneas, comprobación previa de correo y extensiones PHP.
+- Pruebas de integridad negativas y comprobación en CI.
+
 ## 0.9.4
 - Condiciones de aportación y aviso de privacidad configurable; mantiene el acceso abierto.
 - El instalador conserva el VirtualHost y la configuración local de privacidad.
