@@ -1,3 +1,8 @@
+## 0.9.4
+- Condiciones de aportación y aviso de privacidad configurable; mantiene el acceso abierto.
+- El instalador conserva el VirtualHost y la configuración local de privacidad.
+- Pruebas de aviso público y flujo de CI para la distribución completa.
+
 ## 0.9.2
 - Aportaciones públicas por lotes y descarga conjunta de ejercicios sin cuenta.
 - Cuota pública independiente, accesos destacados en portada, logotipo provisional.
