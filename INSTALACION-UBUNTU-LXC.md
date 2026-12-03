@@ -1,6 +1,6 @@
 # Instalación piloto en Ubuntu LXC desde GitHub
 
-El autoinstalador completo 0.9.8 ya está publicado en la rama main y contiene la aplicación íntegra. No requiere Git, curl ni transferencia manual de archivos. El resto del árbol de código fuente todavía no está sincronizado; utilizar este instalador, no install.sh ni update.sh.
+El autoinstalador completo 0.9.8 ya está publicado en la rama main y contiene la aplicación íntegra. No requiere Git, curl ni transferencia manual de archivos. El resto del árbol de código fuente todavía no está sincronizado; utilizar este instalador para instalaciones nuevas y el nuevo update.sh para comprobar la versión o reparar el código. No utilizar el antiguo install.sh.
 
 ## Instalación
 Ejecutar como root dentro de un LXC nuevo Ubuntu 24.04 LTS:
@@ -24,4 +24,13 @@ El enlace se fija al commit verificado para garantizar que la huella coincide. E
 Apache confía en CF-Connecting-IP y X-Forwarded-Proto exclusivamente cuando la conexión física procede de la IP configurada del host. El acceso directo de otros equipos se deniega. La recepción de aportaciones permanece cerrada hasta aprobar la configuración de privacidad.
 
 ## Verificación
-La huella Git del autoinstalador publicado coincide con la original: a1d148277f48a1b5ca5abdedaa23d6b2454ca92a. El instalador verifica el paquete, la versión PHP, PDO SQLite, ZipArchive, el estado de SQLite y las peticiones HTTP locales. Se ha probado la configuración Apache/PHP con un proxy simulado y el rechazo de cabeceras falsificadas desde orígenes no autorizados. Falta validar la instalación completa en Ubuntu LXC y el túnel real. No se declara producción estable. El autoactualizador completo permanece pendiente.
+La huella Git del autoinstalador publicado coincide con la original: a1d148277f48a1b5ca5abdedaa23d6b2454ca92a. El instalador verifica el paquete, la versión PHP, PDO SQLite, ZipArchive, el estado de SQLite y las peticiones HTTP locales. Se ha probado la configuración Apache/PHP con un proxy simulado y el rechazo de cabeceras falsificadas desde orígenes no autorizados. Falta validar la instalación completa en Ubuntu LXC y el túnel real. No se declara producción estable. El actualizador está publicado y descarga el paquete íntegro 0.9.8. Se ha comprobado su sintaxis, extracción y rechazo de paquetes alterados. Su ejecución sobre una instalación real y las migraciones a futuras versiones siguen pendientes de validación.
+
+## Actualización y manual completo
+
+```bash
+cd /root
+wget -O update.sh https://raw.githubusercontent.com/atreyu1968/Fp360biblioteca/main/update.sh && bash update.sh
+```
+
+La versión publicada sigue siendo 0.9.8; el comando no modifica una instalación que ya está en esa versión. Para verificar sin modificar: `bash update.sh --check`. Para reparar 0.9.8: `bash update.sh --reinstall`, previa copia externa y en ventana de mantenimiento. Consultar el [README completo](README.md) para requisitos, preservación de datos, recuperación, pruebas y límites.
