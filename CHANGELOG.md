@@ -1,0 +1,50 @@
+## 0.9.2
+- Aportaciones públicas por lotes y descarga conjunta de ejercicios sin cuenta.
+- Cuota pública independiente, accesos destacados en portada, logotipo provisional.
+- Tres recursos ficticios, prueba HTTP integral, manifiesto SHA-256 y comprobación previa del instalador/actualizador.
+- Validación HTTP bloqueada por falta de PDO SQLite y ZipArchive.
+
+## 0.9.1 — Acceso libre y estadísticas
+
+- Aportaciones y descargas sin registro, moderación obligatoria, métricas agregadas y Studio sin token obligatorio.
+
+# 0.9.0
+
+- HTTPS obligatorio para acceso docente y API; sesiones limitadas y revocables.
+- Caducidad de tokens, límites de acceso, cambio de contraseña y recuperación CLI.
+- Cuota lógica por cuenta y comprobación de espacio libre.
+- Copias SQLite WAL verificadas con SHA-256, restauración en destino nuevo y temporizador opcional.
+- Pruebas de regresión; pendiente validación PHP/SQLite autenticada.
+
+# 0.8.0
+
+- Rúbricas de calidad versionadas, historial y control de concurrencia.
+- Ficha documental e informes individuales y de grupo imprimibles.
+- Migración aditiva, revisión de permisos y estilos de impresión.
+
+# Historial de versiones
+
+## 0.7.0
+- Perfiles voluntarios, favoritos personales y seguimiento de autores.
+- Colecciones privadas o compartidas entre docentes verificados.
+- Grupos de trabajo por módulo y ciclo, con solicitudes y aprobación de miembros.
+- Propuestas privadas de mejora por versión, actividad y estadísticas.
+- Migración SQLite aditiva y actualización del instalador.
+
+## 0.6.0
+- Asistente de cobertura por unidad, CE y fase; reserva de preguntas para examen.
+- Reutilización del banco local y consulta de Biblioteca con selección explícita.
+- Déficits exportables, enlace al asistente IA, configuración persistente.
+- Creación conjunta y archivado de instrumentos con cobertura completa.
+- Actualizador desde el repositorio oficial (requiere distribución publicada).
+
+## 0.5.0
+- API de integración con Studio, publicación e importación.
+## 0.4.0
+- Previsualización, cesta de actividades, exportación JSON.
+## 0.3.0
+- Borradores y moderación masiva, desglose ZIP.
+## 0.2.0
+- Catálogo curricular y extracción de ejercicios.
+## 0.1.0
+- Catálogo y almacenamiento con SQLite.
