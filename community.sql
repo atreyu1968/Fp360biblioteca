@@ -1,0 +1,13 @@
+-- FP360 Biblioteca 0.7.0: additive community migration.
+CREATE TABLE IF NOT EXISTS community_profiles(user_id INTEGER PRIMARY KEY REFERENCES users(id), bio TEXT NOT NULL DEFAULT '', listed INTEGER NOT NULL DEFAULT 0 CHECK(listed IN(0,1)), show_center INTEGER NOT NULL DEFAULT 0 CHECK(show_center IN(0,1)));
+CREATE TABLE IF NOT EXISTS favorites(user_id INTEGER NOT NULL REFERENCES users(id), resource INTEGER NOT NULL REFERENCES resources(id), created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(user_id,resource));
+CREATE TABLE IF NOT EXISTS follows(user_id INTEGER NOT NULL REFERENCES users(id), author INTEGER NOT NULL REFERENCES users(id), created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(user_id,author), CHECK(user_id<>author));
+CREATE TABLE IF NOT EXISTS collections(id INTEGER PRIMARY KEY, owner INTEGER NOT NULL REFERENCES users(id), title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', shared INTEGER NOT NULL DEFAULT 0 CHECK(shared IN(0,1)), created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS collection_items(collection INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE, resource INTEGER NOT NULL REFERENCES resources(id), created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(collection,resource));
+CREATE TABLE IF NOT EXISTS workgroups(id INTEGER PRIMARY KEY, owner INTEGER NOT NULL REFERENCES users(id), module INTEGER NOT NULL REFERENCES curriculum_modules(id), title TEXT NOT NULL, description TEXT NOT NULL, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS workgroup_members(workgroup INTEGER NOT NULL REFERENCES workgroups(id) ON DELETE CASCADE, user_id INTEGER NOT NULL REFERENCES users(id), status TEXT NOT NULL CHECK(status IN('pending','member')), PRIMARY KEY(workgroup,user_id));
+CREATE TABLE IF NOT EXISTS workgroup_items(workgroup INTEGER NOT NULL REFERENCES workgroups(id) ON DELETE CASCADE, resource INTEGER NOT NULL REFERENCES resources(id), added_by INTEGER NOT NULL REFERENCES users(id), PRIMARY KEY(workgroup,resource));
+CREATE TABLE IF NOT EXISTS suggestions(id INTEGER PRIMARY KEY, resource INTEGER NOT NULL REFERENCES resources(id), number INTEGER NOT NULL, author INTEGER NOT NULL REFERENCES users(id), body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open' CHECK(status IN('open','closed')), created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(resource,number) REFERENCES versions(resource,number));
+CREATE INDEX IF NOT EXISTS collections_owner ON collections(owner);
+CREATE INDEX IF NOT EXISTS suggestions_resource ON suggestions(resource,status);
+CREATE INDEX IF NOT EXISTS workgroup_members_user ON workgroup_members(user_id,status);
