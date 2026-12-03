@@ -8,11 +8,11 @@ Ejecutar como root dentro de un LXC nuevo Ubuntu 24.04 LTS:
 ```bash
 apt-get update
 apt-get install -y --no-install-recommends wget ca-certificates
-wget -O /root/instalar-fp360-ubuntu.sh https://raw.githubusercontent.com/atreyu1968/Fp360biblioteca/132bb220541085e6498e044ddb820f0f630aec07/instalar-fp360-ubuntu.sh
-printf '%s  %s\n' '70b847708191eb0b0eede9759e6231e761a32de7455a40fd6bd1069d352ff63b' /root/instalar-fp360-ubuntu.sh | sha256sum -c - && bash /root/instalar-fp360-ubuntu.sh
+wget -O /root/instalar-fp360-ubuntu.sh https://raw.githubusercontent.com/atreyu1968/Fp360biblioteca/5bde1c503051c1374ec557218ad9b456392cd51d/instalar-fp360-ubuntu.sh
+printf '%s  %s\n' '3f732c5610448ed0f5856a2e89b4cf74980f2cbd74aae40b6f0b1d9f54e18170' /root/instalar-fp360-ubuntu.sh | sha256sum -c - && bash /root/instalar-fp360-ubuntu.sh
 ```
 
-El enlace se fija al commit verificado para garantizar que la huella coincide. El asistente pide dominio, correo, IP de origen del host Proxmox y contraseña. Instala las dependencias con APT, sin ejecutar apt upgrade y sin instalar Git, curl ni cloudflared. No sobrescribe instalaciones existentes.
+El enlace se fija al commit verificado para garantizar que la huella coincide. El asistente pide dominio, correo, IP de origen del host Proxmox, contraseña y confirmación de Studio local (S por defecto). Instala las dependencias con APT, sin ejecutar apt upgrade y sin instalar Git, curl ni cloudflared. No sobrescribe instalaciones existentes.
 
 ## Cloudflare Tunnel existente en Proxmox
 - Hostname público: biblioteca.redfp360.net (o el dominio seleccionado).
@@ -24,7 +24,7 @@ El enlace se fija al commit verificado para garantizar que la huella coincide. E
 Apache confía en CF-Connecting-IP y X-Forwarded-Proto exclusivamente cuando la conexión física procede de la IP configurada del host. El acceso directo de otros equipos se deniega. La recepción de aportaciones permanece cerrada hasta aprobar la configuración de privacidad.
 
 ## Verificación
-La huella Git del autoinstalador publicado coincide con la original: a1d148277f48a1b5ca5abdedaa23d6b2454ca92a. El instalador verifica el paquete, la versión PHP, PDO SQLite, ZipArchive, el estado de SQLite y las peticiones HTTP locales. Se ha probado la configuración Apache/PHP con un proxy simulado y el rechazo de cabeceras falsificadas desde orígenes no autorizados. Falta validar la instalación completa en Ubuntu LXC y el túnel real. No se declara producción estable. El actualizador está publicado y descarga el paquete íntegro 0.9.8. Se ha comprobado su sintaxis, extracción y rechazo de paquetes alterados. Su ejecución sobre una instalación real y las migraciones a futuras versiones siguen pendientes de validación.
+La huella Git del autoinstalador publicado coincide con la original: 74622961e5665cb0ad7a6f160253b0cfc720e685. El instalador verifica el paquete, la versión PHP, PDO SQLite, ZipArchive, el estado de SQLite y las peticiones HTTP locales. Se ha probado la configuración Apache/PHP con un proxy simulado y el rechazo de cabeceras falsificadas desde orígenes no autorizados. Falta validar la instalación completa en Ubuntu LXC y el túnel real. No se declara producción estable. El actualizador está publicado y descarga el paquete íntegro 0.9.8. Se ha comprobado su sintaxis, extracción y rechazo de paquetes alterados. Su ejecución sobre una instalación real y las migraciones a futuras versiones siguen pendientes de validación.
 
 ## Actualización y manual completo
 
@@ -34,3 +34,7 @@ wget -O update.sh https://raw.githubusercontent.com/atreyu1968/Fp360biblioteca/m
 ```
 
 La versión publicada sigue siendo 0.9.8; el comando no modifica una instalación que ya está en esa versión. Para verificar sin modificar: `bash update.sh --check`. Para reparar 0.9.8: `bash update.sh --reinstall`, previa copia externa y en ventana de mantenimiento. Consultar el [README completo](README.md) para requisitos, preservación de datos, recuperación, pruebas y límites.
+
+## Studio local incluido
+
+El instalador configura los orígenes CORS de studio-api.php y comprueba GET y OPTIONS cuando se elige S. No hay que descargar otro script. Origin null autoriza también otros orígenes opacos. Para instalaciones anteriores ejecutar el update.sh publicado con --studio-config --local; no reinstalar. La configuración posterior se realiza con fp360-installer --studio-config --local, --disable o un origen HTTPS exacto. Consultar [README](README.md#conexión-con-studio-aed-rama-de-desarrollo). No se modifica Cloudflare ni SQLite. Prueba del túnel real pendiente.
