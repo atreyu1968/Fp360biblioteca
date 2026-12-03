@@ -87,8 +87,8 @@ Ejecutar **dentro del LXC**, como root. El enlace fijo y la huella corresponden 
 ~~~bash
 apt-get update && apt-get install -y --no-install-recommends wget ca-certificates
 cd /root
-wget -O instalar.sh https://raw.githubusercontent.com/atreyu1968/Fp360biblioteca/132bb220541085e6498e044ddb820f0f630aec07/instalar-fp360-ubuntu.sh
-printf '%s  %s\n' '70b847708191eb0b0eede9759e6231e761a32de7455a40fd6bd1069d352ff63b' instalar.sh | sha256sum -c - && bash instalar.sh
+wget -O instalar.sh https://raw.githubusercontent.com/atreyu1968/Fp360biblioteca/5bde1c503051c1374ec557218ad9b456392cd51d/instalar-fp360-ubuntu.sh
+printf '%s  %s\n' '3f732c5610448ed0f5856a2e89b4cf74980f2cbd74aae40b6f0b1d9f54e18170' instalar.sh | sha256sum -c - && bash instalar.sh
 ~~~
 
 La comprobación debe indicar instalar.sh: OK antes de ejecutar. Si wget o la huella fallan, detenerse. La huella comprueba identidad con el artefacto publicado, no sustituye una auditoría ni una firma digital.
@@ -103,6 +103,7 @@ El archivo también está disponible en [la rama main](https://raw.githubusercon
 | Correo del administrador | Dirección real de la persona autorizada |
 | IPv4 del host Proxmox | IP de origen desde la que cloudflared llega al LXC |
 | Contraseña inicial | Entre 12 y 72 bytes, robusta y confirmada; no se muestra en pantalla |
+| Habilitar Studio HTML local / escritorio | S por defecto; N si solo se utilizará el Studio web del mismo dominio o se prefiere un origen HTTPS específico |
 
 Alternativamente se pueden pasar dominio, correo e IP como argumentos; la contraseña siempre se solicita interactivamente. No incluir contraseñas en comandos ni publicarlas en GitHub.
 
@@ -111,8 +112,8 @@ Alternativamente se pueden pasar dominio, correo e IP como argumentos; la contra
 1. Valida sistema, entorno LXC, parámetros e inexistencia de instalación previa; bloquea ejecuciones concurrentes.
 2. Comprueba el ZIP incorporado mediante SHA-256 e instala las dependencias APT: Apache, PHP CLI, módulo PHP para Apache, PDO SQLite, ZipArchive, SQLite3, Python3, unzip y certificados CA.
 3. Verifica los componentes y copia la aplicación, crea los directorios privados e inicializa SQLite y el administrador.
-4. Configura Apache con el dominio y el proxy autorizado, valida la configuración y arranca el servicio.
-5. Ejecuta el diagnóstico de SQLite y las peticiones HTTP locales de portada y API health.
+4. Configura Apache con el dominio y el proxy autorizado; si se acepta la opción Studio local, activa CORS solo en studio-api.php. Valida la configuración y arranca el servicio.
+5. Ejecuta el diagnóstico de SQLite y las peticiones HTTP locales de portada y API health; si se habilitó Studio local, verifica CORS con GET y OPTIONS.
 6. Muestra las instrucciones del túnel y las copias opcionales.
 
 No ejecuta apt upgrade ni apt full-upgrade. No instala Git, curl, cloudflared, Certbot, MySQL ni MariaDB. No modifica Proxmox ni Cloudflare. Si detecta una instalación o intento previo, se detiene sin sobrescribir datos; no borrar directorios para forzar una repetición sin revisar y respaldar.
@@ -322,7 +323,7 @@ Programar una ventana de mantenimiento, comprobar espacio suficiente y cerrar cu
 
 Si falla antes de reabrir el servicio, intenta recuperar el código y base anteriores; si no puede hacerlo, mantiene Apache detenido y muestra los directorios de recuperación. Tras iniciar Apache no revierte automáticamente la base para evitar perder escrituras posteriores. Revisar los mensajes y no eliminar las copias. No hay todavía garantía de actualización de extremo a extremo en LXC; probar en un clon antes de usar con recursos reales.
 
-Para verificar el actualizador publicado en esta revisión: [commit af01953](https://github.com/atreyu1968/Fp360biblioteca/commit/af019538d88e34ba0ffa74a8a6dc710eb7ca22cb). Huella SHA-256 del archivo de ese commit: 6c165ed81916a91c51daf0be7c612a71884cb1431381ffc8146b004da2c0c238.
+Para verificar el actualizador publicado en esta revisión: [commit 1dd9c71](https://github.com/atreyu1968/Fp360biblioteca/commit/1dd9c71e17e631ef365e61ec738aa6d429f4ecc8). Huella SHA-256 del archivo de ese commit: 99b972ea2b0a1cf7bd9af915ead6857ca7b09a1b9c8117ac413a4ece2833863a.
 
 ## Diagnóstico de incidencias
 
@@ -379,24 +380,41 @@ Respetar las licencias y derechos de cada recurso. La disponibilidad pública de
 
 ## Conexión con Studio AED (rama de desarrollo)
 
-La integración de la edición independiente de Studio se ha publicado en [studioFP360, rama desarrollo/aed-reconstruccion](https://github.com/atreyu1968/studioFP360/tree/desarrollo/aed-reconstruccion). El HTML y las fuentes de esa rama incorporan Biblioteca FP360. No se ha sustituido la rama estable main de Studio ni el Studio 0.3.2 incluido en el instalador de Biblioteca 0.9.8.
+La integración de la edición independiente de Studio se ha publicado en [studioFP360, rama desarrollo/aed-reconstruccion](https://github.com/atreyu1968/studioFP360/tree/desarrollo/aed-reconstruccion). El HTML y las fuentes incorporan Biblioteca FP360. No se ha sustituido la rama estable main de Studio ni el Studio 0.3.2 incluido en Biblioteca 0.9.8.
 
-En Studio: menú **Biblioteca FP360**, Conectar / buscar; importa actividades, bancos, instrumentos y paquetes docentes compatibles. Comparte ejercicios de un módulo, instrumento activo o unidad/módulo con confirmación de derechos y publicación de soluciones. No se envían credenciales ni copias completas. Las aportaciones requieren privacidad aprobada y moderación.
+### Instalaciones nuevas
 
-El servidor predeterminado es https://biblioteca.redfp360.net/studio-api.php. Si Studio se abre desde un archivo local, el navegador puede enviar Origin: null; no está autorizado por defecto. El administrador puede habilitarlo explícitamente dentro del LXC:
+El autoinstalador ya incluye la configuración de conexión. Tras pedir los datos de instalación, pregunta **¿Habilitar Studio HTML local / escritorio? [S/n]**. Al confirmar, crea y activa /etc/apache2/conf-available/fp360-studio-origins.conf con FP360_STUDIO_ORIGINS=null únicamente para studio-api.php. Comprueba GET y OPTIONS antes de dar por terminada la instalación. No se descarga un segundo script.
+
+Origin null también permite otros orígenes opacos, no exclusivamente Studio. La API sigue sujeta a HTTPS, moderación, límites y permisos; no se envían cookies ni tokens desde el conector. Si solo se usa el Studio alojado en la Biblioteca, elegir N. Para un Studio web externo, es preferible autorizar su origen HTTPS exacto.
+
+### Instalaciones existentes
+
+No repetir el autoinstalador. Descargar el actualizador y ejecutar su modo específico:
 
 ~~~bash
 cd /root
-wget -O habilitar-studio.sh https://raw.githubusercontent.com/atreyu1968/Fp360biblioteca/main/habilitar-studio.sh
-bash habilitar-studio.sh --local
+wget -O update.sh https://raw.githubusercontent.com/atreyu1968/Fp360biblioteca/main/update.sh && bash update.sh --studio-config --local
 ~~~
 
-El script solicita confirmación, crea una configuración Apache independiente y comprueba la sintaxis antes de recargar. Origin null no identifica de forma exclusiva a Studio: permite solicitudes de otros orígenes opacos a las rutas autorizadas por la API. No se envían cookies ni tokens desde el conector. No habilitarlo si esa ampliación de superficie no es aceptable. Para un Studio web externo, utilizar su origen HTTPS exacto en lugar de --local:
+El actualizador verifica la huella del instalador publicado y llama exclusivamente a su modo de configuración de Studio. Solicita confirmación; conserva el VirtualHost, SQLite, recursos y configuración de privacidad. Si la configuración o recarga de Apache falla, intenta recuperar la configuración anterior.
+
+### Modificar o desactivar la conexión
+
+En instalaciones nuevas, o después del procedimiento anterior, queda disponible una copia local del instalador como herramienta administrativa:
 
 ~~~bash
-bash habilitar-studio.sh https://studio.ejemplo.es
+fp360-installer --studio-config --local
+# Autorizar un origen HTTPS exacto en lugar de null:
+fp360-installer --studio-config https://studio.ejemplo.es
+# Deshabilitar los orígenes adicionales:
+fp360-installer --studio-config --disable
 ~~~
 
-Deshabilitar la autorización adicional: bash habilitar-studio.sh --disable. No es necesario para el Studio servido por la propia biblioteca. No modifica Cloudflare, SQLite, el VirtualHost ni los recursos. Se conserva al actualizar el código de la aplicación.
+Cada comando reemplaza la lista de orígenes adicionales; se pueden indicar varios orígenes HTTPS y/o --local en la misma ejecución. No utilizar comodines. Se mantiene la conexión del Studio servido en el mismo dominio. El antiguo habilitar-studio.sh ya no es necesario.
 
-**Estado:** conector y configuración publicados; pendientes pruebas completas de navegador, compatibilidad de plantillas AED recientes, CORS real y conexión a través del túnel. El actualizador de Biblioteca sigue fijado a 0.9.8.
+### Utilización
+
+En Studio: menú **Biblioteca FP360**, Conectar / buscar; importa actividades, bancos, instrumentos y paquetes docentes compatibles. Comparte ejercicios de un módulo, instrumento activo o unidad/módulo con confirmación de derechos y publicación de soluciones. El servidor predeterminado es https://biblioteca.redfp360.net/studio-api.php. Las aportaciones requieren privacidad aprobada y moderación.
+
+**Comprobaciones:** sintaxis Bash, integridad de 73 archivos, GET y OPTIONS con Origin null y un origen HTTPS autorizado, rechazo de un origen no autorizado y ausencia de la variable en otros PHP, mediante Apache y la API original en un entorno de prueba. Instalación completa Ubuntu LXC, CORS a través del túnel real, compatibilidad de plantillas AED recientes y prueba integral de subida/descarga siguen pendientes. La versión de la aplicación permanece en 0.9.8; se ha actualizado el procedimiento de instalación y configuración, no el esquema de datos.
