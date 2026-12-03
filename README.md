@@ -375,3 +375,28 @@ No se declara versión estable 1.0.0. No se ha desplegado automáticamente en un
 ### Autoría y licencias
 
 Respetar las licencias y derechos de cada recurso. La disponibilidad pública del repositorio no implica por sí sola una licencia de software de código abierto ni autorización ilimitada de redistribución. No se atribuye al proyecto carácter oficial de la Consejería de Educación ni certificación de materiales. Utilizar las licencias y condiciones que correspondan a cada aportación, con la autorización de sus titulares.
+
+
+## Conexión con Studio AED (rama de desarrollo)
+
+La integración de la edición independiente de Studio se ha publicado en [studioFP360, rama desarrollo/aed-reconstruccion](https://github.com/atreyu1968/studioFP360/tree/desarrollo/aed-reconstruccion). El HTML y las fuentes de esa rama incorporan Biblioteca FP360. No se ha sustituido la rama estable main de Studio ni el Studio 0.3.2 incluido en el instalador de Biblioteca 0.9.8.
+
+En Studio: menú **Biblioteca FP360**, Conectar / buscar; importa actividades, bancos, instrumentos y paquetes docentes compatibles. Comparte ejercicios de un módulo, instrumento activo o unidad/módulo con confirmación de derechos y publicación de soluciones. No se envían credenciales ni copias completas. Las aportaciones requieren privacidad aprobada y moderación.
+
+El servidor predeterminado es https://biblioteca.redfp360.net/studio-api.php. Si Studio se abre desde un archivo local, el navegador puede enviar Origin: null; no está autorizado por defecto. El administrador puede habilitarlo explícitamente dentro del LXC:
+
+~~~bash
+cd /root
+wget -O habilitar-studio.sh https://raw.githubusercontent.com/atreyu1968/Fp360biblioteca/main/habilitar-studio.sh
+bash habilitar-studio.sh --local
+~~~
+
+El script solicita confirmación, crea una configuración Apache independiente y comprueba la sintaxis antes de recargar. Origin null no identifica de forma exclusiva a Studio: permite solicitudes de otros orígenes opacos a las rutas autorizadas por la API. No se envían cookies ni tokens desde el conector. No habilitarlo si esa ampliación de superficie no es aceptable. Para un Studio web externo, utilizar su origen HTTPS exacto en lugar de --local:
+
+~~~bash
+bash habilitar-studio.sh https://studio.ejemplo.es
+~~~
+
+Deshabilitar la autorización adicional: bash habilitar-studio.sh --disable. No es necesario para el Studio servido por la propia biblioteca. No modifica Cloudflare, SQLite, el VirtualHost ni los recursos. Se conserva al actualizar el código de la aplicación.
+
+**Estado:** conector y configuración publicados; pendientes pruebas completas de navegador, compatibilidad de plantillas AED recientes, CORS real y conexión a través del túnel. El actualizador de Biblioteca sigue fijado a 0.9.8.
