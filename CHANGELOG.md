@@ -1,3 +1,10 @@
+## 0.9.7
+- Eliminación de bytecode de Python del ZIP y del manifiesto.
+- Rechazo de cachés y rutas privadas en el manifiesto.
+- Verificación del árbol Git antes del push mediante el script externo de publicación.
+- Distribución completa pendiente de sincronización; el repositorio aún no es instalable.
+- Pendiente la prueba HTTP con PDO SQLite y ZipArchive.
+
 ## 0.9.6
 - Rediseño responsive de portada, tarjetas, filtros, logo y estadísticas.
 - Preferencias locales de tema y vista; sin registro ni seguimiento adicional.
