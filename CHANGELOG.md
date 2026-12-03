@@ -1,3 +1,9 @@
+## 0.9.8
+- Bloqueo de nuevas subidas mientras el aviso de privacidad sea provisional, incluido Studio y borradores.
+- Configuración compartida por el aviso y los controles de servidor; prueba de aprobación estricta.
+- Excepción HTTP local restringida a PHP CLI-server.
+- Distribución completa pendiente de sincronización. Pruebas HTTP bloqueadas por dependencias ausentes.
+
 ## 0.9.7
 - Eliminación de bytecode de Python del ZIP y del manifiesto.
 - Rechazo de cachés y rutas privadas en el manifiesto.
