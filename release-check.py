@@ -37,7 +37,7 @@ def check(root):
             raise ValueError('Entrada de manifiesto no válida.')
         digest, raw = m.groups()
         p = pathlib.PurePosixPath(raw)
-        if p.is_absolute() or '..' in p.parts or p.as_posix() != raw or raw == 'SHA256SUMS' or '.git' in p.parts or raw in listed:
+        if p.is_absolute() or '..' in p.parts or p.as_posix() != raw or raw == 'SHA256SUMS' or any(part in {'.git','__pycache__','storage','backups','database','logs'} for part in p.parts) or p.suffix.lower() in {'.pyc','.pyo','.sqlite','.db','.pem','.key','.env'} or p.name.lower() in {'config.local.php','credentials.json','secrets.json','privacy.json'} or raw in listed:
             raise ValueError('Ruta prohibida o duplicada: ' + raw)
         listed[raw] = digest
     missing = REQUIRED - listed.keys()
