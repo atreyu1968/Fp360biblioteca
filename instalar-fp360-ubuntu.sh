@@ -11,6 +11,8 @@ fail(){ printf '\nERROR: %s\n' "$*" >&2; exit 1; }
 usage(){ cat <<'EOF'
 Uso: bash instalar-fp360-ubuntu.sh [dominio [correo-admin [IP-host-Proxmox]]]
      bash instalar-fp360-ubuntu.sh --verify
+     bash instalar-fp360-ubuntu.sh --studio-config --local | --disable | https://studio.ejemplo.es
+     bash instalar-fp360-ubuntu.sh --print-studio-conf --local | https://studio.ejemplo.es
      bash instalar-fp360-ubuntu.sh --print-vhost dominio IP-host-Proxmox
 Ubuntu 24.04 LTS recomendado. Ejecutar dentro de un LXC nuevo como root.
 No instala cloudflared, Git ni curl. Requiere red hacia repositorios Ubuntu.
@@ -54,8 +56,62 @@ EOF
 }
 verify_payload(){ printf '%s  %s\n' "$PAYLOAD_SHA" "$1" | sha256sum --check --status || fail 'Carga incorporada dañada.'; }
 extract_verified(){ unzip -q "$1" -d "$2"; python3 "$2/fp360-biblioteca/release-check.py" "$2/fp360-biblioteca"; }
+# Studio externo: autorización CORS limitada al endpoint de la API.
+STUDIO_NAME=fp360-studio-origins
+STUDIO_CONF=/etc/apache2/conf-available/$STUDIO_NAME.conf
+studio_origins(){
+ local arg; local -a origins=()
+ [[ $# -ge 1 ]] || fail 'Indica --local, --disable o uno o varios orígenes HTTPS.'
+ for arg in "$@"; do
+  if [[ $arg == --local ]]; then origins+=(null)
+  elif [[ $arg =~ ^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?$ ]]; then origins+=("$arg")
+  else fail "Origen inválido: $arg (HTTPS sin ruta o --local)."; fi
+ done
+ (IFS=,; echo "${origins[*]}")
+}
+studio_conf(){
+ printf '<Directory "%s/public">\n    <Files "studio-api.php">\n        SetEnv FP360_STUDIO_ORIGINS "%s"\n    </Files>\n</Directory>\n' "$APP" "$1"
+}
+studio_apply(){
+ local origins=$1
+ [[ ! -L $STUDIO_CONF ]] || fail 'Configuración de Studio enlazada; revisar manualmente.'
+ if [[ -z $origins ]]; then
+  if [[ -L /etc/apache2/conf-enabled/$STUDIO_NAME.conf ]]; then a2disconf "$STUDIO_NAME"; fi
+ else
+  local temp; temp=$(mktemp) || return 1; studio_conf "$origins" > "$temp" || { rm -f -- "$temp"; return 1; }
+  install -m 0644 "$temp" "$STUDIO_CONF" || { rm -f -- "$temp"; return 1; }; rm -f -- "$temp"
+  a2enmod env && a2enconf "$STUDIO_NAME"
+ fi
+}
+studio_configure_existing(){
+ [[ $EUID -eq 0 ]] || fail 'Ejecuta como root en el LXC.'
+ [[ -f $APP/public/studio-api.php && -f $SITE ]] || fail 'Instalación FP360 no localizada.'
+ exec 9>/run/lock/fp360-biblioteca-install.lock
+ flock -n 9 || fail 'Instalación o actualización en curso.'
+ if grep -q FP360_STUDIO_ORIGINS "$SITE"; then fail 'El VirtualHost ya contiene orígenes configurados. Revisa manualmente.'; fi
+ local origins='' answer work had=0 enabled=0
+ if [[ ${1:-} == --disable ]]; then [[ $# == 1 ]] || fail 'Argumentos incorrectos.'; else origins=$(studio_origins "$@"); fi
+ printf 'Orígenes adicionales: %s\n' "${origins:-ninguno}"
+ if [[ ",$origins," == *,null,* ]]; then echo 'Origin null permite también otros orígenes opacos, no solo Studio. No habilita el acceso administrativo.'; fi
+ read -r -p '¿Aplicar? [s/N] ' answer </dev/tty
+ [[ $answer == s || $answer == S ]] || { echo 'Cancelado.'; return 0; }
+ [[ ! -L $STUDIO_CONF ]] || fail 'Configuración de Studio enlazada; revisar manualmente.'
+ work=$(mktemp -d)
+ if [[ -f $STUDIO_CONF ]]; then cp -a -- "$STUDIO_CONF" "$work/previous"; had=1; fi
+ if [[ -L /etc/apache2/conf-enabled/$STUDIO_NAME.conf ]]; then enabled=1; fi
+ if ! (set -e; studio_apply "$origins") || ! apache2ctl configtest || ! systemctl reload apache2; then
+  if ((had)); then install -m 0644 "$work/previous" "$STUDIO_CONF"; else a2disconf "$STUDIO_NAME" || true; rm -f -- "$STUDIO_CONF"; fi
+  if ((enabled)); then a2enconf "$STUDIO_NAME" || true; else a2disconf "$STUDIO_NAME" || true; fi
+  apache2ctl configtest && systemctl reload apache2 || true
+  rm -rf -- "$work"; fail 'No se pudo aplicar; se ha intentado recuperar la configuración anterior.'
+ fi
+ rm -rf -- "$work"
+ echo 'Configuración de Studio aplicada. No se ha modificado Cloudflare ni SQLite.'
+}
 main(){
  if [[ ${1:-} == --help || ${1:-} == -h ]]; then usage; return; fi
+ if [[ ${1:-} == --print-studio-conf ]]; then shift; local origins; origins=$(studio_origins "$@"); studio_conf "$origins"; return; fi
+ if [[ ${1:-} == --studio-config ]]; then shift; studio_configure_existing "$@"; return; fi
  if [[ ${1:-} == --print-vhost ]]; then [[ $# == 3 ]] && valid_domain "$2" && valid_ip "$3" || fail 'Dominio o IPv4 no válidos.'; vhost "${2,,}" "$3"; return; fi
  if [[ ${1:-} == --verify ]]; then
   command -v unzip >/dev/null && command -v python3 >/dev/null || fail '--verify requiere unzip y python3.'
@@ -72,7 +128,7 @@ main(){
  exec 9>/run/lock/fp360-biblioteca-install.lock
  flock -n 9 || fail 'Hay otra instalación en curso.'
  [[ ! -e $APP && ! -e $DATA && ! -e $CONF && ! -e $SITE ]] || fail 'Existe una instalación o intento anterior. No se sobrescriben datos.'
- local domain=${1:-} email=${2:-} proxy=${3:-} pw pw2 w src
+ local domain=${1:-} email=${2:-} proxy=${3:-} pw pw2 w src studio_choice studio_allowed=
  if [[ -z $domain ]]; then read -r -p 'Dominio [biblioteca.redfp360.net]: ' domain </dev/tty; domain=${domain:-biblioteca.redfp360.net}; fi
  domain=${domain,,}; valid_domain "$domain" || fail 'Dominio inválido.'
  if [[ -z $email ]]; then read -r -p 'Correo del administrador: ' email </dev/tty; fi
@@ -86,6 +142,10 @@ main(){
  [[ $pw == "$pw2" ]] || fail 'Las contraseñas no coinciden.'
  local bytes; bytes=$(printf '%s' "$pw" | wc -c); (( bytes >=12 && bytes <=72 )) || fail 'Contraseña fuera de límites.'
  unset pw2
+ echo "Studio local: Origin null autoriza también otros orígenes opacos a la API; no habilita el acceso administrativo."
+ read -r -p '¿Habilitar Studio HTML local / escritorio? [S/n]: ' studio_choice </dev/tty
+ case ${studio_choice,,} in ""|s|si|sí) studio_allowed=null;; n|no) studio_allowed=;; *) fail 'Respuesta inválida. Indica S o N.';; esac
+ [[ ! -e $STUDIO_CONF && ! -L $STUDIO_CONF && ! -L /etc/apache2/conf-enabled/$STUDIO_NAME.conf ]] || fail 'Existe configuración anterior de Studio. Revisar antes de instalar.'
  w=$(mktemp -d); trap 'rm -rf -- "${w:-}"' EXIT; trap 'printf "\nInstalación interrumpida en línea %s. No se eliminan datos creados.\n" "$LINENO" >&2' ERR
  decode_payload > "$w/package.zip"; verify_payload "$w/package.zip"
  echo '[1/6] Instalando dependencias (sin actualizar todo el sistema)...'
@@ -110,12 +170,13 @@ main(){
  vhost "$domain" "$proxy" > "$w/site.conf"; install -m 0644 "$w/site.conf" "$SITE"
  a2dissite 000-default.conf
  a2ensite fp360-biblioteca.conf
+ studio_apply "$studio_allowed"
  apache2ctl configtest
  systemctl enable --now apache2
  systemctl restart apache2
  echo '[5/6] Comprobaciones de base de datos y HTTP local...'
  runuser -u www-data -- php "$APP/diagnostico.php"
- python3 - "$domain" <<'PY'
+ python3 - "$domain" "$studio_allowed" <<'PY'
 import json,sys,urllib.request
 op=urllib.request.build_opener(urllib.request.ProxyHandler({}))
 req=urllib.request.Request('http://127.0.0.1/studio-api.php?route=health',headers={'Host':sys.argv[1]})
@@ -125,6 +186,14 @@ with op.open(req,timeout=10) as res:
 req=urllib.request.Request('http://127.0.0.1/',headers={'Host':sys.argv[1]})
 with op.open(req,timeout=10) as res:
     assert res.status==200 and b'FP360 Biblioteca' in res.read()
+if sys.argv[2]=='null':
+    req=urllib.request.Request('http://127.0.0.1/studio-api.php?route=health',headers={'Host':sys.argv[1],'Origin':'null','Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type'},method='OPTIONS')
+    with op.open(req,timeout=10) as res:
+        assert res.status==204 and res.headers.get('Access-Control-Allow-Origin')=='null'
+    req=urllib.request.Request('http://127.0.0.1/studio-api.php?route=health',headers={'Host':sys.argv[1],'Origin':'null'})
+    with op.open(req,timeout=10) as res:
+        assert res.status==200 and res.headers.get('Access-Control-Allow-Origin')=='null'
+    print('Studio local: comprobaciones CORS GET y OPTIONS correctas.')
 print('HTTP local: API y portada correctas.')
 PY
  echo '[6/6] Instalación terminada. Copias diarias disponibles como opción.'
@@ -134,6 +203,9 @@ PY
  printf 'Proxy autorizado: %s. No se ha modificado el túnel ni el host Proxmox.\n' "$proxy"
  echo 'Configura redirección HTTPS y bypass de caché del hostname en Cloudflare. Comprueba el acceso administrativo desde Internet.'
  echo 'Aportaciones cerradas hasta completar y aprobar /etc/fp360-biblioteca/privacy.json.'
+ printf 'Studio local: %s. API: https://%s/studio-api.php\n' "${studio_allowed:-deshabilitado}" "$domain"
+ install -m 0700 -- "$0" /usr/local/sbin/fp360-installer
+ echo 'Para cambiar después los orígenes: fp360-installer --studio-config --local | --disable | https://studio.ejemplo.es'
  echo 'Para activar copias locales opcionales:'
  echo '  cp /var/www/fp360-biblioteca/ops/fp360-backup.{service,timer} /etc/systemd/system/'
  echo '  systemctl daemon-reload && systemctl enable --now fp360-backup.timer'
