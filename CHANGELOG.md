@@ -1,3 +1,9 @@
+## 0.9.6
+- Rediseño responsive de portada, tarjetas, filtros, logo y estadísticas.
+- Preferencias locales de tema y vista; sin registro ni seguimiento adicional.
+- Se mantiene la moderación y la API de Studio.
+- Distribución completa pendiente de sincronización; este repositorio aún no es instalable.
+
 ## 0.9.5
 - Verificación de manifiesto obligatorio y rechazo de enlaces, rutas inseguras y duplicados.
 - Bloqueo de instalaciones simultáneas, comprobación previa de correo y extensiones PHP.
