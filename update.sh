@@ -8,15 +8,16 @@ CONF=/etc/fp360-biblioteca
 SITE=/etc/apache2/sites-available/fp360-biblioteca.conf
 VERSION=0.9.8
 SUPPORTED_FROM=0.9.8
-COMMIT=132bb220541085e6498e044ddb820f0f630aec07
-SHA=70b847708191eb0b0eede9759e6231e761a32de7455a40fd6bd1069d352ff63b
+COMMIT=5bde1c503051c1374ec557218ad9b456392cd51d
+SHA=3f732c5610448ed0f5856a2e89b4cf74980f2cbd74aae40b6f0b1d9f54e18170
 PAYLOAD=46b2962f6d72cce15ab21738a4851d7b74aeb843aec6e6ca16678fc437b88732
 URL="https://raw.githubusercontent.com/atreyu1968/Fp360biblioteca/$COMMIT/instalar-fp360-ubuntu.sh"
 fail(){ echo "ERROR: $*" >&2; exit 1; }
-usage(){ echo 'Uso: bash update.sh [--check | --reinstall | --verify-local archivo-instalador]'; }
+usage(){ echo 'Uso: bash update.sh [--check | --reinstall | --verify-local archivo-instalador | --studio-config ORIGEN...]'; }
 mode=${1:-update}; localfile=${2:-}
 case "$mode" in
  update|--check|--reinstall) [[ $# -le 1 ]] || fail 'Argumentos incorrectos.';;
+ --studio-config) [[ $# -ge 2 ]] || fail 'Indica --local, --disable u orígenes HTTPS.';;
  --verify-local) [[ $# == 2 && -f $localfile ]] || fail 'Indica el instalador local.';;
  --help|-h) usage; exit 0;; *) usage; exit 2;;
 esac
@@ -51,6 +52,12 @@ if [[ $mode == --verify-local ]]; then cp -- "$localfile" "$work/installer.sh"; 
  wget --https-only --timeout=30 --tries=3 -O "$work/installer.sh" "$URL"
 fi
 printf '%s  %s\n' "$SHA" "$work/installer.sh" | sha256sum -c -
+if [[ $mode == --studio-config ]]; then
+ [[ $EUID == 0 ]] || fail 'Ejecuta como root en el LXC.'
+ bash "$work/installer.sh" --studio-config "${@:2}"
+ install -m 0700 "$work/installer.sh" /usr/local/sbin/fp360-installer
+ exit 0
+fi
 # Extract data only. Do not execute the installer during an update.
 python3 - "$work" "$PAYLOAD" <<'PY'
 import base64, hashlib, pathlib, re, stat, sys, zipfile
