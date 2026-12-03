@@ -10,7 +10,7 @@ REQUIRED = set('''README.md CHANGELOG.md PILOTO.md RESULTADOS_PRUEBAS.txt
 install.sh update.sh release-check.py setup.php core.php schema.sql
 account-admin.php backup.sh maintenance.py diagnostico.php
 bulk.php reuse.php curriculum.php curriculum-adg.json community.php community.sql
-quality.php quality.sql security.php security.sql open-access.php open-access.sql
+quality.php quality.sql security.php security.sql open-access.php open-access.sql privacy.php
 planner-core.js planner-ui.js studio-client.js studio-integration.php
 config/privacy.example.json ops/fp360-backup.service ops/fp360-backup.timer
 demo/README.md demo/ejercicio-1.json demo/ejercicio-2.json demo/ejercicio-3.json
