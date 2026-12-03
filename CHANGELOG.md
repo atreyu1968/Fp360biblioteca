@@ -1,3 +1,9 @@
+## 0.9.8 — revisión del instalador
+- Configuración Studio local integrada en el asistente de Ubuntu LXC; opción S/n y CORS restringido a studio-api.php.
+- Comprobación local de GET y OPTIONS; orígenes no autorizados rechazados en pruebas Apache/PHP.
+- update.sh --studio-config para instalaciones existentes, sin migración de SQLite ni cambios en el túnel.
+- Versión de aplicación 0.9.8 sin cambios; validación integral en LXC pendiente.
+
 ## 0.9.8
 - Bloqueo de nuevas subidas mientras el aviso de privacidad sea provisional, incluido Studio y borradores.
 - Configuración compartida por el aviso y los controles de servidor; prueba de aprobación estricta.
